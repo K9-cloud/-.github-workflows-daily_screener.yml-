@@ -94,6 +94,8 @@ def save_markdown(df: pd.DataFrame, target_date: pd.Timestamp, out_path: str) ->
         "## Conditions",
         "- **Linear Regression Candles** (Signal=7, LR Length=11): BUY",
         "- **UT Bot Alerts** (Key Value=2, ATR Period=1): BUY",
+        "- **Volume** > 10-day average volume",
+        "- **Close** > 200-day SMA",
         "",
     ]
     if df.empty:
@@ -102,13 +104,18 @@ def save_markdown(df: pd.DataFrame, target_date: pd.Timestamp, out_path: str) ->
         lines += [
             f"## Results ({len(df)} matches)",
             "",
-            "| Ticker | Date | Price (USD) | LRC Buy | UT Bot Buy |",
-            "|:------:|:----:|------------:|:-------:|:----------:|",
+            "| Ticker | Date | Price (USD) | MA200 | Vol/Avg10 | LRC | UT Bot | Vol↑ | MA200↑ |",
+            "|:------:|:----:|------------:|------:|----------:|:---:|:------:|:----:|:------:|",
         ]
         for _, row in df.iterrows():
+            ma200     = row.get("MA200", "-")
+            vol_ratio = row.get("Vol/Avg10", "-")
+            ma200_str = f"${ma200:.2f}" if isinstance(ma200, float) else str(ma200)
+            vol_str   = f"{vol_ratio:.2f}x" if isinstance(vol_ratio, float) else str(vol_ratio)
             lines.append(
                 f"| **{row['Ticker']}** | {row['Date']} | ${row['Price (USD)']:.2f}"
-                f" | {row['LRC Bull']} | {row['UT Buy']} |"
+                f" | {ma200_str} | {vol_str}"
+                f" | {row['LRC Buy']} | {row['UT Buy']} | {row['Vol>Avg10']} | {row['MA200 Above']} |"
             )
         lines.append("")
     lines += ["---", f"*Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*"]
